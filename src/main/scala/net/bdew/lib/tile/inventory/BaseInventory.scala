@@ -12,6 +12,7 @@ package net.bdew.lib.tile.inventory
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.inventory.IInventory
 import net.minecraft.item.ItemStack
+import net.minecraft.tileentity.TileEntity
 
 trait BaseInventory extends IInventory {
   var inv: Array[ItemStack] = new Array(getSizeInventory)
@@ -24,7 +25,16 @@ trait BaseInventory extends IInventory {
 
   def getInventoryStackLimit = 64
 
-  def isUseableByPlayer(player: EntityPlayer) = true
+  def isUseableByPlayer(player: EntityPlayer) = this match {
+    case te: TileEntity =>
+      player.getDistanceSq(
+        te.xCoord + 0.5,
+        te.yCoord + 0.5,
+        te.zCoord + 0.5
+      ) <= 64 &&
+      te.getWorldObj.getTileEntity(te.xCoord, te.yCoord, te.zCoord) == te
+    case _ => true
+  }
 
   def openInventory() {}
 

@@ -39,6 +39,16 @@ abstract class BaseContainer(te: IInventory) extends NoInvContainer {
     return null
   }
 
+  override def slotClick(
+      slotNum: Int,
+      button: Int,
+      modifiers: Int,
+      player: EntityPlayer
+  ): ItemStack =
+    if (canInteractWith(player))
+      super.slotClick(slotNum, button, modifiers, player)
+    else null
+
   override def canInteractWith(player: EntityPlayer) =
     te.isUseableByPlayer(player)
 }
