@@ -11,6 +11,8 @@ package net.bdew.lib.block
 
 import java.util
 
+import net.bdew.lib.Misc
+import net.bdew.lib.covers.TileCoverable
 import net.bdew.lib.nbt.NBT
 import net.bdew.lib.tile.TileExtended
 import net.minecraft.block.Block
@@ -126,10 +128,13 @@ trait TileKeepData extends TileExtended {
 
   final def saveToItem(is: ItemStack): Unit = {
     if (!is.hasTagCompound) is.setTagCompound(new NBTTagCompound)
-    is.getTagCompound.setTag(
-      "data",
-      afterTileBreakSave(NBT.from(persistSave.trigger))
-    )
+    val data = NBT.from(persistSave.trigger)
+    // Covers are handled by BlockCoverable
+    for {
+      te <- Misc.asInstanceOpt(this, classOf[TileCoverable])
+      cover <- te.covers.values
+    } data.setTag(cover.name, new NBTTagCompound)
+    is.getTagCompound.setTag("data", afterTileBreakSave(data))
   }
 
   final def loadFromItem(is: ItemStack): Unit = {
