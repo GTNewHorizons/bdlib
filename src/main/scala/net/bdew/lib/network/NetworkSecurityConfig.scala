@@ -48,6 +48,5 @@ object NetworkSecurityLoader {
     )
     SerializedMessageCodec.validClasses ++= section.getStringList("exact")
     SerializedMessageCodec.enforceFilter = section.getBoolean("enforce")
-    SerializedMessageCodec.validClassCache.clear()
   }
 }
