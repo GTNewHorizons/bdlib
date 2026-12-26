@@ -9,6 +9,8 @@
 
 package net.bdew.lib.network
 
+import com.google.common.io.ByteStreams
+
 import java.io.{ObjectInputStream, ObjectOutputStream}
 
 import net.minecraft.item.{Item, ItemStack}
@@ -19,9 +21,7 @@ class ItemStackSerialize(var stack: ItemStack) extends Serializable {
     out.writeByte(stack.stackSize)
     out.writeShort(stack.getItemDamage)
     if (stack.hasTagCompound)
-      out.writeObject(NBTHelper.toBytes(stack.getTagCompound))
-    else
-      out.writeObject(null)
+      out.write(NBTHelper.toBytes(stack.getTagCompound))
   }
 
   private def readObject(in: ObjectInputStream) {
@@ -29,9 +29,9 @@ class ItemStackSerialize(var stack: ItemStack) extends Serializable {
     val sz = in.readByte()
     val dmg = in.readShort()
     stack = new ItemStack(Item.getItemById(id), sz, dmg)
-    val obj = in.readObject().asInstanceOf[Array[Byte]]
-    if (obj != null)
-      stack.setTagCompound(NBTHelper.fromBytes(obj))
+    val tag = ByteStreams.toByteArray(in)
+    if (tag.nonEmpty)
+      stack.setTagCompound(NBTHelper.fromBytes(tag))
   }
 }
 

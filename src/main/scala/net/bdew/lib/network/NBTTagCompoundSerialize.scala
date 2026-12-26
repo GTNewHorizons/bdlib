@@ -9,6 +9,8 @@
 
 package net.bdew.lib.network
 
+import com.google.common.io.ByteStreams
+
 import java.io.{ObjectInputStream, ObjectOutputStream}
 
 import net.minecraft.nbt.NBTTagCompound
@@ -17,11 +19,11 @@ class NBTTagCompoundSerialize(var tag: NBTTagCompound = new NBTTagCompound)
     extends Serializable {
 
   private def writeObject(out: ObjectOutputStream) {
-    out.writeObject(NBTHelper.toBytes(tag))
+    out.write(NBTHelper.toBytes(tag))
   }
 
   private def readObject(in: ObjectInputStream) {
-    tag = NBTHelper.fromBytes(in.readObject().asInstanceOf[Array[Byte]])
+    tag = NBTHelper.fromBytes(ByteStreams.toByteArray(in))
   }
 }
 
