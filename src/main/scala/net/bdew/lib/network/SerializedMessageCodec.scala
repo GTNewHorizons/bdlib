@@ -15,10 +15,7 @@ import java.io.{
   ObjectStreamClass,
   Serializable
 }
-import java.lang.{Boolean => BoxedBoolean}
 import java.util
-import java.util.concurrent.ConcurrentHashMap
-import java.util.function.{Function => JavaFunction}
 import scala.collection.mutable
 
 import cpw.mods.fml.common.network.NetworkRegistry
@@ -57,27 +54,32 @@ class SerializedMessageCodec[T <: NetChannel]
       val reader = new ObjectInputStream(
         new ByteBufInputStream(msg.payload())
       ) {
-        override def resolveClass(desc: ObjectStreamClass): Class[_] = {
-          val name = desc.getName
+        private var warned = false
+
+        private def checkClass(name: String): Unit = {
           if (
-            !validClassCache.computeIfAbsent(
-              name,
-              new JavaFunction[String, BoxedBoolean]() {
-                override def apply(v1: String): BoxedBoolean =
-                  validClasses.contains(v1) || validClassPrefixes
-                    .exists(v1.startsWith)
-              }
-            )
+            !validClasses.contains(name) &&
+            !validClassPrefixes.exists(p => name.startsWith(p))
           ) {
-            BdLib.log.warn(
-              "Received disallowed message component class: {}",
-              name
-            )
-            if (enforceFilter) {
-              throw new InvalidClassException(name)
-            }
+            // One line per message is enough, it can name thousands
+            if (!warned || !enforceFilter)
+              BdLib.log.warn(
+                "Received disallowed message component class: {}",
+                name
+              )
+            warned = true
+            if (enforceFilter) throw new InvalidClassException(name)
           }
+        }
+
+        override def resolveClass(desc: ObjectStreamClass): Class[_] = {
+          checkClass(desc.getName)
           super.resolveClass(desc)
+        }
+
+        override def resolveProxyClass(names: Array[String]): Class[_] = {
+          names.foreach(checkClass)
+          super.resolveProxyClass(names)
         }
       }
       out.add(reader.readObject())
@@ -97,7 +99,6 @@ object SerializedMessageCodec {
     "scala.Enumeration",
     "scala.Enumeration$Val",
     "scala.Enumeration$Value",
-    "scala.collection.mutable.HashMap",
     "scala.Enumeration$ValueSet",
     "scala.Enumeration$ValueSet$",
     "scala.collection.immutable.BitSet",
@@ -107,7 +108,6 @@ object SerializedMessageCodec {
     "java.lang.Integer",
     "java.lang.Number",
     "net.bdew.lib.multiblock.data.RSMode$",
-    "[B",
     "net.bdew.lib.network.NBTTagCompoundSerialize",
     "net.bdew.lib.network.ItemStackSerialize",
     "net.bdew.lib.network.BaseMessage",
@@ -149,8 +149,6 @@ object SerializedMessageCodec {
     // add other bdew mods in configurations if you need. this is as far as I'd like to support - glee8e
   )
   val validClassPrefixes: mutable.Set[String] = mutable.Set()
-  val validClassCache: ConcurrentHashMap[String, BoxedBoolean] =
-    new ConcurrentHashMap[String, BoxedBoolean]()
   var enforceFilter: Boolean = true
 
   def addValidClass(clazz: Class[_]): Unit = {
