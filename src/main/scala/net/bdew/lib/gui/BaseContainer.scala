@@ -13,6 +13,8 @@ import net.bdew.lib.items.ItemUtils
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.inventory.IInventory
 import net.minecraft.item.ItemStack
+import net.minecraft.tileentity.TileEntity
+import net.minecraftforge.common.ForgeHooks
 
 abstract class BaseContainer(te: IInventory) extends NoInvContainer {
   override def transferStackInSlot(
@@ -38,6 +40,36 @@ abstract class BaseContainer(te: IInventory) extends NoInvContainer {
     getSlot(slot).putStack(stack)
     return null
   }
+
+  override def slotClick(
+      slotNum: Int,
+      button: Int,
+      modifiers: Int,
+      player: EntityPlayer
+  ): ItemStack =
+    if (player.worldObj.isRemote || canClick(player)) {
+      super.slotClick(slotNum, button, modifiers, player)
+    } else {
+      // Drop the held stack like closing does, it may only be set for this click
+      player.dropPlayerItemWithRandomChoice(
+        player.inventory.getItemStack,
+        false
+      )
+      player.inventory.setItemStack(null)
+      // The client counts null as done, so send it the real slots
+      players.foreach(_.sendContainerToPlayer(this))
+      null
+    }
+
+  // Other mods can allow it from further away, but the block has to be there
+  private def canClick(player: EntityPlayer) =
+    (te match {
+      case t: TileEntity =>
+        val w = t.getWorldObj
+        w.blockExists(t.xCoord, t.yCoord, t.zCoord) &&
+        w.getTileEntity(t.xCoord, t.yCoord, t.zCoord) == t
+      case _ => true
+    }) && ForgeHooks.canInteractWith(player, this)
 
   override def canInteractWith(player: EntityPlayer) =
     te.isUseableByPlayer(player)
