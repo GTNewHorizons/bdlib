@@ -57,6 +57,6 @@ class WidgetRSConfig(te: CIOutputFaces, output: Int, p: Point)
   }
 
   def clicked(b: WidgetButtonIcon) {
-    NetHandler.sendToServer(MsgOutputCfgRSMode(output, next(cfg.rsMode)))
+    NetHandler.sendToServer(MsgOutputCfgRSMode(output, next(cfg.rsMode).id))
   }
 }
