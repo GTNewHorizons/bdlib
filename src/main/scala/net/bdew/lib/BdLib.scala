@@ -15,7 +15,7 @@ import cpw.mods.fml.common.event.{
   FMLServerStartingEvent,
   FMLServerStoppingEvent
 }
-import cpw.mods.fml.common.{FMLCommonHandler, Mod}
+import cpw.mods.fml.common.{FMLCommonHandler, Loader, Mod}
 import net.bdew.lib.multiblock.data.MsgOutputCfgRSMode
 import net.bdew.lib.multiblock.network.{
   MsgOutputCfg,
@@ -66,6 +66,9 @@ object BdLib {
     SerializedMessageCodec.addValidClass(classOf[MsgOutputCfgRSMode])
     SerializedMessageCodec.addValidClass(classOf[MsgOutputCfg])
     SerializedMessageCodec.addValidClass(classOf[MsgOutputCfgSlot])
+    // These mods send Scala enumeration values, which bring a map with them
+    if (Seq("ae2stuff", "compacter", "pressure").exists(Loader.isModLoaded))
+      SerializedMessageCodec.validClasses += "scala.collection.mutable.HashMap"
     NetworkSecurityLoader.loadConfigFiles()
     NetHandler.init()
     if (ev.getSide.isClient) {
